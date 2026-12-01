@@ -1,0 +1,13 @@
+Dépose ici les photos des surprises.
+
+• Format : JPG (ou PNG / WebP). Pas de HEIC (format iPhone) : la plupart des
+  navigateurs ne savent pas l'afficher. Sur iPhone : Réglages → Appareil photo
+  → Formats → « Le plus compatible », ou exporte la photo en JPG.
+• Taille : environ 1600 px de large suffit, idéalement moins de 500 Ko par
+  photo, pour que tout s'ouvre vite sur téléphone.
+• Nom : simple, sans espace ni accent, par exemple jour-03.jpg ou
+  jour-22-plage.jpg. Les majuscules comptent (Jour-03.JPG ≠ jour-03.jpg).
+• Puis, dans surprises.js :  photo: "photos/jour-03.jpg",
+
+Astuce : ouvre index.html?apercu pour tout vérifier. Une photo mal nommée y
+est signalée par un cadre « Photo introuvable ».
