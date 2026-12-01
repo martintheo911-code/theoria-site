@@ -18,8 +18,11 @@
   const YEAR = Number(C.annee) || new Date().getFullYear();
   const NAME = str(C.prenom);
   const NICK = str(C.petitNom);
-  const PREVIEW = params.has('apercu') || params.has('preview');
-  const FAKE = parseFakeDate(params.get('date'));
+  // Version (réglée dans index.html) : 'elle' = la version à lui envoyer, dates bloquées et
+  // aucun mode test ; 'moi' = tout s'ouvre, rien n'est enregistré ; '' = modes test par l'adresse.
+  const MODE = window.MODE_CALENDRIER === 'elle' || window.MODE_CALENDRIER === 'moi' ? window.MODE_CALENDRIER : '';
+  const PREVIEW = MODE === 'moi' || (MODE === '' && (params.has('apercu') || params.has('preview')));
+  const FAKE = MODE === 'elle' ? null : parseFakeDate(params.get('date'));
   const SANDBOX = PREVIEW || !!FAKE;
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const HTTP = /^https?:$/.test(location.protocol);
@@ -163,7 +166,7 @@
 
   if (NAME) {
     $('[data-name]').textContent = NAME;
-    document.title = 'Pour ' + NAME + ' · Calendrier de l\'Avent';
+    document.title = MODE === 'moi' ? 'Aperçu · Calendrier de ' + NAME : 'Pour ' + NAME + ' · Calendrier de l\'Avent';
   }
   $('[data-year]').textContent = YEAR;
   if (str(C.messageAccueil)) $('[data-welcome]').innerHTML = inline(str(C.messageAccueil));
@@ -173,10 +176,11 @@
     const banner = $('#banner');
     const empties = Array.from({ length: 24 }, (_, i) => i + 1).filter((n) => isEmpty(get(n))).length;
     const parts = [];
-    if (PREVIEW) parts.push('<strong>Mode aperçu</strong><span>toutes les cases s\'ouvrent · rien n\'est enregistré</span>');
+    if (MODE === 'moi') parts.push('<strong>Version pour moi</strong><span>tout s\'ouvre · rien n\'est enregistré</span>');
+    else if (PREVIEW) parts.push('<strong>Mode aperçu</strong><span>toutes les cases s\'ouvrent · rien n\'est enregistré</span>');
     if (FAKE) parts.push(`<strong>Date simulée</strong><span>${cap(weekday(FAKE.d))} ${dayLabel(FAKE.d)}</span>`);
     if (empties) parts.push(`<span>${empties} case${empties > 1 ? 's' : ''} encore vide${empties > 1 ? 's' : ''}</span>`);
-    parts.push(`<a href="${location.pathname}">quitter</a>`);
+    if (MODE !== 'moi') parts.push(`<a href="${location.pathname}">quitter</a>`);
     banner.innerHTML = parts.join('<span aria-hidden="true">·</span>');
     banner.hidden = false;
   }

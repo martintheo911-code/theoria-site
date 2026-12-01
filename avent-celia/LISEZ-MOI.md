@@ -133,6 +133,21 @@ mets au jour 14 : `revelation: "grattage", secret: "…"`.
 
 ---
 
+## Deux versions : pour toi et pour elle
+
+Dans `site/index.html`, la ligne `window.MODE_CALENDRIER = '';` choisit la version :
+
+| Valeur | Version |
+|---|---|
+| `'elle'` | La version à lui envoyer : seule la case du jour s'ouvre, les adresses de test (`?apercu`, `?date=`) sont ignorées. |
+| `'moi'` | Ta version : toutes les cases s'ouvrent, rien n'est enregistré, un bandeau « Version pour moi » s'affiche. |
+| `''` | Version de travail : les adresses de test ci-dessous fonctionnent. |
+
+Le plus simple : deux copies du dossier `site` (l'une en `'elle'`, l'autre en
+`'moi'`) mises en ligne comme deux sites séparés. Ce qui est ouvert est
+mémorisé sur le téléphone qui l'ouvre, jamais dans les fichiers : son
+téléphone à elle part toujours de zéro.
+
 ## Tout vérifier avant de l'envoyer
 
 Ouvre `site/index.html` dans le navigateur d'un ordinateur (double-clic), puis

@@ -20,6 +20,9 @@
   <link rel="stylesheet" href="style.css">
   <script>
     // Garde la trace d'une éventuelle erreur dans surprises.js pour l'afficher clairement.
+    // Version du calendrier : 'elle' pour la version à lui envoyer (cases bloquées jusqu'à leur
+    // date, aucun mode test), 'moi' pour tout ouvrir sans rien enregistrer, '' pour tester par l'adresse.
+    window.MODE_CALENDRIER = '';
     window.__erreurs = [];
     window.addEventListener('error', function (e) { window.__erreurs.push(e); });
   </script>
