@@ -10,6 +10,8 @@
 
   /* ── 0. Lecture de la configuration ─────────────────────────────── */
 
+  const boot = document.getElementById('boot');
+  if (boot) boot.remove();
   const C = window.CALENDRIER;
   const LIST = window.SURPRISES;
   if (!C || !Array.isArray(LIST)) { showConfigError(); return; }
@@ -26,7 +28,7 @@
   const SANDBOX = PREVIEW || !!FAKE;
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const HTTP = /^https?:$/.test(location.protocol);
-  const CACHE = 'avent-v1';
+  const CACHE = 'avent-v2';
   const KEY = 'avent-' + slug(NAME || 'calendrier') + '-' + YEAR;
 
   const S = {};
@@ -1406,6 +1408,14 @@
     const e = errs[0];
     const box = document.createElement('div');
     box.className = 'config-error';
+    if (!e) {
+      box.innerHTML = '<h2>Il manque un fichier</h2>'
+        + '<p>Le fichier <b>surprises.js</b> est introuvable : vérifie qu\'il est bien dans le même dossier que index.html, puis remets le dossier en ligne.</p>';
+      document.querySelector('main').replaceWith(box);
+      const s0 = document.getElementById('status');
+      if (s0) s0.remove();
+      return;
+    }
     box.innerHTML = '<h2>Oups, une petite erreur</h2>'
       + '<p>Le fichier <b>surprises.js</b> contient une faute de frappe, donc le calendrier ne peut pas s\'afficher.</p>'
       + (e ? `<code>Ligne ${e.lineno} : ${String(e.message).replace(/[<>&]/g, '')}</code>` : '')

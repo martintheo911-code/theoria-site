@@ -1,7 +1,7 @@
 /* Calendrier de l'Avent — fonctionnement hors connexion.
    Réseau d'abord (le contenu est toujours à jour quand il y a du réseau),
    puis la copie enregistrée quand il n'y en a pas (avion, étranger…). */
-const CACHE = 'avent-v1';
+const CACHE = 'avent-v2';
 const CORE = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (e) => {
   if (!same && !font) return;
 
   e.respondWith(
-    fetch(req)
+    fetch(req, same ? { cache: 'no-cache' } : undefined)
       .then((res) => {
         if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();
