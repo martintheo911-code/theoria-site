@@ -38,14 +38,17 @@ TextEdit en mode texte brut, VS Code…). Chaque jour ressemble à ceci :
 {
   jour: 9,
   type: "bon",
-  titre: "Pour te détendre",
-  texte: `Tu en as besoin, et moi j'ai besoin de prendre soin de toi.`,
-  poeme: ``,
+  titre: "",
   photo: "",
   legende: "",
+  texte: `Vin chaud, gaufres, lumières… et toi à mon bras 🎄`,
+  liste: [],
   consignes: [],
-  bon: { titre: "Un massage de 30 minutes", details: "Bougies, huile chaude, sans regarder l'heure.", validite: "À réclamer quand tu veux" },
+  poeme: ``,
+  bon: { titre: "Un marché de Noël", details: "", validite: "" },
+  recuperer: "",
   lien: { texte: "", url: "" },
+  texteFin: ``,
   ambiance: "", revelation: "", secret: "",
   signature: "",
 },
@@ -54,17 +57,22 @@ TextEdit en mode texte brut, VS Code…). Chaque jour ressemble à ceci :
 Remplis ce que tu veux, laisse le reste vide : un champ vide n'est pas affiché.
 On peut tout combiner dans une même case (photo + texte + bon, par exemple).
 
+Les champs, dans l'ordre où ils s'affichent :
+
 | Champ | Ce que ça affiche |
 |---|---|
-| `type` | L'étiquette en haut : `declaration`, `souvenir`, `poeme`, `photo`, `bon`, `attention`, `mystere` |
-| `titre` | Le titre de la surprise |
-| `texte` | Le message. Entre accents graves `` ` ``, sur plusieurs lignes si tu veux |
-| `poeme` | Un poème, centré et en italique. Une ligne vide = une nouvelle strophe |
+| `type` | L'étiquette en haut : `lettre`, `declaration`, `souvenir`, `poeme`, `photo`, `bon`, `cadeau` (à récupérer), `attention`, `mission`, `mystere` |
+| `titre` | Le grand titre (facultatif) |
 | `photo` | `"photos/jour-03.jpg"`, ou plusieurs : `["photos/a.jpg", "photos/b.jpg"]` (elle les fait glisser) |
 | `legende` | La légende manuscrite sous la photo (plusieurs photos : `["…", "…"]`) |
+| `texte` | Le message. Entre accents graves `` ` ``, sur plusieurs lignes si tu veux |
+| `liste` | Une liste numérotée : `["…", "…"]` |
 | `consignes` | Une petite liste qu'elle peut cocher : `["…", "…"]` |
+| `poeme` | Un poème, centré et en italique. Une ligne vide = une nouvelle strophe |
 | `bon` | Un bon cadeau (titre, détails, validité). Elle peut le marquer « utilisé », et retrouve tous ses bons dans **Mes bons cadeaux**, sous le calendrier |
+| `recuperer` | Un cadeau à venir chercher auprès de toi : `"Une lettre"`. Une étiquette « À récupérer » s'affiche, qu'elle peut marquer « récupéré » |
 | `lien` | Un bouton vers une chanson, une vidéo, une réservation : `{ texte: "Écouter notre chanson", url: "https://…" }` |
+| `texteFin` | Un dernier mot, affiché après tout le reste |
 | `signature` | Ta signature pour ce jour-là (sinon la signature générale) |
 
 **Mise en forme** dans les textes : `**en gras**`, `*en italique*`. Un retour à
@@ -82,8 +90,9 @@ le numéro de la ligne à corriger.
 - `signature` : ta signature par défaut sous chaque surprise.
 - `rattrapage` : `true` (conseillé) : si elle oublie un jour, la case reste
   ouvrable ensuite. `false` : une case ne s'ouvre que le jour même.
-- `messageFinal` : un dernier mot qui apparaît sous le calendrier une fois la
-  24e case ouverte.
+- `messageFinal` : l'écran final, en plein écran avec confettis et feu
+  d'artifice, qui s'affiche quand elle referme la 24e case. Il reste ensuite
+  sous le calendrier, avec un bouton pour le revoir.
 
 ### Les photos
 
@@ -93,10 +102,22 @@ majuscules comptent. Plus de détails dans `site/photos/LISEZ-MOI.txt`.
 
 ---
 
-## Les cases spéciales (déjà préparées)
+## Les cases spéciales
 
 | Jour | Mise en scène |
 |---|---|
+| **12** | Une enveloppe « Confidentiel » scellée à la cire : elle brise le sceau pour lire la consigne, présentée en liste à cocher. |
+| **14 → 20** | Ambiance `voyage` : tons chauds, arche et lanternes, visibles seulement à l'ouverture. |
+| **19** | La case vedette : sur le calendrier, elle est plus grande, dorée, avec un cœur qui bat et un reflet qui passe. À l'ouverture : ambiance `amour` (or et rose) et canons à confettis. |
+| **21, 22** | Ambiance `feerie` : nuit étoilée et feu d'artifice. |
+| **24** | Ambiance `noel`, puis l'écran final « Joyeux Noël » quand elle referme la case. |
+
+Ces effets sont utilisables sur n'importe quelle case :
+
+- `ambiance` : `""` (bordeaux et or), `"voyage"`, `"amour"`, `"feerie"`, `"noel"`
+- `revelation` : `""`, `"sceau"` (enveloppe scellée), `"grattage"` (ticket doré à gratter, qui cache le champ `secret`)
+
+---|---|
 | **12** | **La consigne mystère.** Elle arrive sous forme d'enveloppe « Confidentiel » scellée à la cire ; elle brise le sceau pour lire. Un texte est proposé (doudoune, vêtements chauds, chaussures confortables, sans dire où vous allez), avec une liste à cocher : réécris-le à ta façon. |
 | **14 → 19** | **Le voyage.** Ambiance `voyage` : tons chauds, arche et lanternes, visibles seulement à l'ouverture. Rien ne se devine sur le calendrier. |
 | **20** | **La surprise d'après.** Ticket doré à gratter du bout du doigt, puis feu d'artifice. Écris dans `secret` ce qu'elle découvre en grattant, et le reste dans `titre` / `texte`, qui n'apparaissent qu'après. Pour la révéler un autre jour, déplace les trois réglages `ambiance: "feerie", revelation: "grattage", secret: "…"` sur la bonne case. |

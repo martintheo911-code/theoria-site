@@ -85,10 +85,12 @@
   const bonOf = (s) => (s.bon && str(s.bon.titre) ? s.bon : null);
   const lienOf = (s) => (s.lien && /^https?:\/\//i.test(str(s.lien.url)) ? s.lien : null);
   const checksOf = (s) => (Array.isArray(s.consignes) ? s.consignes.map(str).filter(Boolean) : []);
+  const listOf = (s) => (Array.isArray(s.liste) ? s.liste.map(str).filter(Boolean) : []);
   const ambianceOf = (n) => str(get(n).ambiance);
   function isEmpty(s) {
     return !str(s.titre) && !str(s.texte) && !str(s.poeme) && !photosOf(s).length && !bonOf(s)
-      && !lienOf(s) && !checksOf(s).length && !str(s.secret);
+      && !lienOf(s) && !checksOf(s).length && !listOf(s).length && !str(s.secret)
+      && !str(s.recuperer) && !str(s.texteFin);
   }
 
   /* ── 2. Mémoire (sur le téléphone, jamais envoyée nulle part) ───── */
@@ -97,7 +99,7 @@
     try { localStorage.removeItem(KEY); } catch (e) { /* rien */ }
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* rien */ }
   }
-  const state = Object.assign({ opened: {}, revealed: {}, used: {}, checks: {} }, load());
+  const state = Object.assign({ opened: {}, revealed: {}, used: {}, received: {}, checks: {}, finale: 0 }, load());
   function load() {
     if (SANDBOX) return {};
     try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
@@ -138,11 +140,16 @@
     flake: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M12 2.5l-2 2M12 2.5l2 2M12 21.5l-2-2M12 21.5l2-2"/>',
     bauble: '<circle cx="12" cy="14" r="7"/><path d="M10 6.5h4v1.8h-4zM12 6.5V4.2"/><path d="M5.5 13c2.2 1 4.3 1.3 6.5 1.3s4.3-.3 6.5-1.3"/>',
     tree: '<path d="M12 2.5l-4.2 6h2.6L6 14.5h3.4L5 20.5h14l-4.4-6H18l-4.4-6h2.6z"/>',
+    envelope: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.6 6.6l8.4 6.4 8.4-6.4"/>',
+    compass: '<circle cx="12" cy="12" r="8.6"/><path d="M15.6 8.4l-2.2 5-5 2.2 2.2-5z"/>',
   };
   const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
   const TYPES = {
     declaration: { label: 'Déclaration', icon: 'heart' },
+    lettre: { label: 'Lettre', icon: 'envelope' },
+    cadeau: { label: 'Cadeau à récupérer', icon: 'gift' },
+    mission: { label: 'Mission', icon: 'compass' },
     souvenir: { label: 'Souvenir', icon: 'polaroid' },
     poeme: { label: 'Poème', icon: 'quill' },
     photo: { label: 'Photo', icon: 'camera' },
@@ -219,11 +226,12 @@
 
   /* ── 6. Les 24 cases ────────────────────────────────────────────── */
 
-  const SIZE = { 1: 'w', 12: 'w', 20: 'w', 6: 't', 18: 't', 24: 'b' };
-  const VARIANT = { 1: 'b', 2: 'b', 3: 'b', 4: 'r', 5: 'b', 6: 'r', 7: 'c', 8: 'c', 9: 'b', 10: 'c', 11: 'd', 12: 'c',
-    13: 'd', 14: 'c', 15: 'r', 16: 'c', 17: 'b', 18: 'b', 19: 'b', 20: 'g', 21: 'c', 22: 'g', 23: 'r', 24: 'd' };
+  const STAR = 19; // la case mise en avant : plus grande, dorée, animée
+  const SIZE = { 1: 'w', 12: 'w', 19: 'b', 24: 'b' };
+  const VARIANT = { 1: 'b', 2: 'c', 3: 'b', 4: 'c', 5: 'c', 6: 'r', 7: 'c', 8: 'c', 9: 'b', 10: 'd', 11: 'c', 12: 'c',
+    13: 'd', 14: 'r', 15: 'r', 16: 'r', 17: 'b', 18: 'b', 19: 'g', 20: 'b', 21: 'b', 22: 'd', 23: 'b', 24: 'd' };
   const ORN = ['sparkle', 'heartFill', 'flake', 'star', 'sparkle', 'flake', 'heartFill', 'star'];
-  const ORDER = [7, 1, 15, 13, 6, 22, 3, 19, 18, 10, 12, 4, 9, 24, 16, 21, 2, 5, 14, 20, 11, 17, 8, 23];
+  const ORDER = [7, 1, 15, 13, 6, 22, 3, 18, 10, 12, 4, 19, 9, 16, 2, 21, 5, 14, 20, 11, 24, 8, 17, 23];
 
   const grid = $('#grid');
   const doors = {};
@@ -233,13 +241,15 @@
     ORDER.forEach((n, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `door v-${VARIANT[n]}${SIZE[n] ? ' door--' + SIZE[n] : ''}${n === 12 ? ' door--seal' : ''}`;
+      b.className = `door v-${VARIANT[n]}${SIZE[n] ? ' door--' + SIZE[n] : ''}${n === 12 ? ' door--seal' : ''}${n === STAR ? ' door--star' : ''}`;
       b.style.gridArea = 'd' + n;
       b.style.setProperty('--i', i);
       b.dataset.n = n;
       const extra = n === 12
         ? `<span class="door__seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.9-8-10.8A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8 2.9C20 16.1 12 21 12 21z"/></svg></span>`
-        : n === 24 ? `<span class="door__tree" aria-hidden="true">${icon('tree')}</span>` : '';
+        : n === 24 ? `<span class="door__tree" aria-hidden="true">${icon('tree')}</span>`
+        : n === STAR ? `<span class="door__bigheart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.9-8-10.8A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8 2.9C20 16.1 12 21 12 21z"/></svg></span>`
+          + '<span class="door__shine" aria-hidden="true"></span><span class="door__hearts" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : '';
       b.innerHTML = `
         <span class="door__inside"><span class="door__glow"></span><span class="door__content"></span></span>
         <span class="door__leaf">
@@ -339,7 +349,7 @@
     b.classList.add('is-opening');
     vibrate(18);
     const r = b.getBoundingClientRect();
-    setTimeout(() => FX.burst(r.left + r.width / 2, r.top + r.height / 2, ambianceOf(n)), RM ? 0 : 320);
+    setTimeout(() => FX.burst(r.left + r.width / 2, r.top + r.height / 2, ambianceOf(n), n === STAR ? 1.7 : 1), RM ? 0 : 320);
     setTimeout(() => openSheet(n, { first: true }), RM ? 40 : 900);
     setTimeout(() => {
       b.classList.remove('is-opening');
@@ -387,13 +397,18 @@
   }
   function doClose() {
     if (sheet.hidden) return;
+    const was = current;
     sheet.classList.remove('is-in');
     document.documentElement.classList.remove('is-locked');
     closeTimer = setTimeout(() => { sheet.hidden = true; scroller.innerHTML = ''; }, 420);
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
     current = 0;
+    if (was === 24 && hasFinale() && (SANDBOX || !state.finale)) setTimeout(showFinale, 450);
   }
-  window.addEventListener('popstate', () => { if (!sheet.hidden) doClose(); });
+  window.addEventListener('popstate', () => {
+    if (finaleOpen()) hideFinale();
+    else if (!sheet.hidden) doClose();
+  });
   sheet.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeSheet(); });
   document.addEventListener('keydown', (e) => {
     if (sheet.hidden) return;
@@ -437,6 +452,12 @@
         + '<span class="deco-twinkle" style="top:30px;right:30%;width:8px;height:8px;animation-delay:2s"></span>';
     }
     if (amb === 'noel') return '<div class="deco-rays"></div>' + flakesHTML();
+    if (amb === 'amour') {
+      return '<svg class="deco-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-4.9-8-10.8A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8 2.9C20 16.1 12 21 12 21z"/></svg>'
+        + '<div class="deco-rise"><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+        + '<span class="deco-twinkle" style="top:24px;left:16%"></span>'
+        + '<span class="deco-twinkle" style="top:70px;right:13%;width:10px;height:10px;animation-delay:.9s"></span>';
+    }
     return flakesHTML();
   }
   function flakesHTML() {
@@ -461,6 +482,10 @@
         : `<div class="gallery">${ph.map(pol).join('')}</div><p class="gallery__hint">Fais glisser les photos →</p>`;
     }
     if (str(s.texte)) h += `<div class="b-text">${paragraphs(s.texte)}</div>`;
+    const items = listOf(s);
+    if (items.length) {
+      h += '<ol class="b-list">' + items.map((t, i) => `<li><span class="b-list__n">${i + 1}</span><span class="b-list__t">${inline(t)}</span></li>`).join('') + '</ol>';
+    }
     const checks = checksOf(s);
     if (checks.length) {
       h += '<ul class="checks">' + checks.map((c, i) => {
@@ -472,8 +497,10 @@
     if (str(s.poeme)) h += `<div class="b-poem">${paragraphs(s.poeme)}</div>`;
     const bon = bonOf(s);
     if (bon) h += ticketHTML(n, bon);
+    if (str(s.recuperer)) h += tagHTML(n, str(s.recuperer));
     const lien = lienOf(s);
     if (lien) h += `<a class="b-link" href="${esc(str(lien.url))}" target="_blank" rel="noopener">${icon('play')}<span>${inline(str(lien.texte) || 'Ouvrir')}</span></a>`;
+    if (str(s.texteFin)) h += `<div class="b-text b-text--end">${paragraphs(s.texteFin)}</div>`;
     return h;
   }
 
@@ -486,6 +513,19 @@
   function signHTML(s) {
     const sig = str(s.signature) || str(C.signature);
     return sig && !isEmpty(s) ? `<p class="b-sign">${inline(sig)}</p>` : '';
+  }
+
+  function tagHTML(n, what) {
+    const got = state.received[n];
+    return `<div class="tag-wrap">
+        <svg class="tag__string" viewBox="0 0 60 70" fill="none" aria-hidden="true"><path d="M38 66C30 52 6 52 8 34 10 16 34 22 30 8 28 2 22 1 18 3" stroke="#a8294c" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="tag${got ? ' is-done' : ''}" data-tag="${n}">
+          <span class="tag__kicker">${icon('gift')}À récupérer</span>
+          <p class="tag__title">${inline(what)}</p>
+          <button type="button" class="tag__btn">${got ? 'Annuler' : 'Je l\'ai récupéré ♥'}</button>
+          <div class="tag__stamp" aria-hidden="true">Récupéré<small>${got ? fmtShort(got) : ''}</small></div>
+        </div>
+      </div>`;
   }
 
   function ticketHTML(n, bon) {
@@ -620,6 +660,8 @@
     }
     const tb = e.target.closest('.ticket__btn');
     if (tb) { onTicket(tb); return; }
+    const gb = e.target.closest('.tag__btn');
+    if (gb) { onTag(gb); return; }
     const vb = e.target.closest('[data-open]');
     if (vb) { swapTo(+vb.dataset.open); }
   });
@@ -663,6 +705,35 @@
     }
     save();
     renderVouchersButton();
+  }
+
+  function onTag(btn) {
+    const t = btn.closest('.tag');
+    const n = +t.dataset.tag;
+    if (state.received[n] && !btn.classList.contains('is-confirm')) {
+      btn.classList.add('is-confirm');
+      btn.dataset.label = btn.textContent;
+      btn.textContent = 'Vraiment l\'annuler ?';
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => { btn.classList.remove('is-confirm'); btn.textContent = btn.dataset.label; }, 3500);
+      return;
+    }
+    clearTimeout(btn._t);
+    btn.classList.remove('is-confirm');
+    if (state.received[n]) {
+      delete state.received[n];
+      t.classList.remove('is-done');
+      btn.textContent = 'Je l\'ai récupéré ♥';
+    } else {
+      state.received[n] = Date.now();
+      $('.tag__stamp small', t).textContent = fmtShort(state.received[n]);
+      t.classList.add('is-done');
+      btn.textContent = 'Annuler';
+      vibrate([15, 50, 15]);
+      const r = t.getBoundingClientRect();
+      FX.burst(r.left + r.width / 2, r.top + r.height / 2, 'amour', 0.5);
+    }
+    save();
   }
 
   /* Mes bons cadeaux */
@@ -859,8 +930,67 @@
         ${str(f.titre) ? `<h2 class="final__title">${inline(str(f.titre))}</h2>` : ''}
         ${str(f.texte) ? `<div class="b-text">${paragraphs(f.texte)}</div>` : ''}
         ${str(C.signature) ? `<p class="b-sign">${inline(str(C.signature))}</p>` : ''}
+        <button type="button" class="pill-btn pill-btn--ink" data-finale>${icon('sparkle')}Revoir l'écran de Noël</button>
       </div>`;
   }
+  $('#final').addEventListener('click', (e) => { if (e.target.closest('[data-finale]')) showFinale(); });
+
+  /* Écran final, après la 24e case */
+  const finale = document.createElement('div');
+  finale.className = 'finale';
+  finale.hidden = true;
+  finale.setAttribute('role', 'dialog');
+  finale.setAttribute('aria-modal', 'true');
+  document.body.appendChild(finale);
+  let finaleT = 0;
+  let finaleAt = 0;
+  const hasFinale = () => !!(str((C.messageFinal || {}).titre) || str((C.messageFinal || {}).texte));
+  const finaleOpen = () => !finale.hidden;
+  const emojiSafe = (html) => html.replace(/(\p{Extended_Pictographic}\uFE0F?)/gu, '<span class="emoji">$1</span>');
+
+  function showFinale() {
+    if (!hasFinale() || finaleOpen()) return;
+    const f = C.messageFinal || {};
+    finale.setAttribute('aria-label', str(f.titre) || 'Joyeux Noël');
+    finale.innerHTML = `<div class="finale__rays" aria-hidden="true"></div>
+      <div class="finale__inner">
+        <p class="finale__kicker">${cap(weekday(24))} 24 décembre ${YEAR}</p>
+        ${str(f.titre) ? `<h2 class="finale__title">${emojiSafe(inline(str(f.titre)))}</h2>` : ''}
+        ${str(f.texte) ? `<div class="finale__text">${paragraphs(f.texte)}</div>` : ''}
+        <button type="button" class="finale__btn">Revenir au calendrier</button>
+      </div>`;
+    finale.hidden = false;
+    finaleAt = Date.now();
+    document.documentElement.classList.add('is-locked');
+    if (!history.state || !history.state.finale) history.pushState({ finale: 1 }, '');
+    void finale.offsetWidth;
+    finale.classList.add('is-in');
+    setTimeout(() => { const b = $('.finale__btn', finale); if (b) b.focus({ preventScroll: true }); }, 100);
+    vibrate([30, 80, 30, 80, 60]);
+    if (!RM) {
+      FX.fireworks(7, 'noel');
+      FX.rain('noel', 110);
+      FX.hearts(14);
+      FX.snowfall(40);
+      clearTimeout(finaleT);
+      finaleT = setTimeout(() => { if (finaleOpen()) { FX.fireworks(6, 'noel'); FX.rain('noel', 60); } }, 2800);
+    }
+    if (!state.finale) { state.finale = Date.now(); save(); }
+  }
+  function closeFinale() {
+    if (!finaleOpen()) return;
+    if (history.state && history.state.finale) history.back();
+    else hideFinale();
+  }
+  function hideFinale() {
+    clearTimeout(finaleT);
+    finale.classList.remove('is-in');
+    document.documentElement.classList.remove('is-locked');
+    setTimeout(() => { finale.hidden = true; finale.innerHTML = ''; }, 700);
+    renderFinal();
+  }
+  finale.addEventListener('click', () => { if (Date.now() - finaleAt > 1200) closeFinale(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && finaleOpen()) closeFinale(); });
 
   function refresh(fresh) {
     updateDoors();
@@ -965,6 +1095,7 @@
       voyage: ['#e8a44a', '#f4d996', '#d9673b', '#f1c27d', '#fbf3e6', '#b5462a', '#eaa3b5'],
       feerie: ['#f4d996', '#f6cdd7', '#b9c4ff', '#ffffff', '#e2b65c', '#d6b8ff'],
       noel: ['#e2b65c', '#f4d996', '#fbf3e6', '#c43a5e', '#eaa3b5'],
+      amour: ['#f4d996', '#e2b65c', '#eaa3b5', '#f6cdd7', '#fff3dc', '#c43a5e', '#ffffff'],
     };
     const HEARTS = ['#e05a7d', '#eaa3b5', '#c43a5e', '#f6cdd7', '#e2b65c'];
     const pal = (a) => PAL[a] || PAL[''];
@@ -1085,6 +1216,19 @@
           add({ kind: 'confetti', x: R(0, W), y: R(-60, -10), vx: R(-0.6, 0.6), vy: R(1.6, 3.2), g: 0.012, drag: 0.995, s: R(6, 11), rot: R(0, 6), vr: R(-0.12, 0.12), c: pick(P), life: R(160, 240), age: -R(0, 70), sway: 0.6 });
         }
       },
+      cannons(amb = 'amour', n = 70) {
+        if (RM) return;
+        const P = pal(amb);
+        [[0, -1], [W, 1]].forEach(([x0, dir]) => {
+          for (let i = 0; i < n; i++) {
+            const a = dir < 0 ? R(-1.38, -0.78) : R(-2.36, -1.76);
+            const v = R(10, 19);
+            const heart = i % 6 === 0;
+            add({ kind: heart ? 'heart' : 'confetti', x: x0, y: H + 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.17, drag: 0.968,
+              s: heart ? R(12, 20) : R(7, 12), rot: R(0, 6), vr: R(-0.2, 0.2), c: heart ? pick(HEARTS) : pick(P), life: R(120, 170), age: -R(0, 10), sway: 0.3 });
+          }
+        });
+      },
       hearts(n = 12) {
         if (RM) return;
         for (let i = 0; i < n; i++) {
@@ -1117,6 +1261,11 @@
       if (amb === 'feerie') { if (reveal !== 'grattage') FX.fireworks(6, 'feerie'); FX.rain('feerie', 40); }
       else if (amb === 'noel') { FX.fireworks(4, 'noel'); FX.rain('noel', 70); FX.snowfall(40); }
       else if (amb === 'voyage') { FX.rain('voyage', 55); FX.hearts(8); }
+      else if (amb === 'amour') {
+        FX.cannons('amour', 75);
+        FX.hearts(18);
+        setTimeout(() => { FX.rain('amour', 70); FX.cannons('amour', 40); }, 900);
+      }
       else { FX.rain('', 55); FX.hearts(12); FX.snowfall(24); }
     }, 250);
   }
